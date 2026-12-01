@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gán nhãn ảnh giao thông thông minh — Demo</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --ink:#1c2233; --muted:#5d6579; --line:#e3e6ee;
+    --ai:#4f6bed; --aih:#e8a317; --man:#1f9e89; --bad:#d64545; --good:#1f9e5a;
+    --accent:#4f6bed; --soft:#eef1fd;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#12151d; --card:#1b1f2a; --ink:#e8eaf0; --muted:#9aa2b5; --line:#2c3242;
+      --soft:#232a3d; --ai:#7189ff; --aih:#f0b43a; --man:#35bfa8; --bad:#ef6b6b; --good:#3fc47c; --accent:#7189ff;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;font-size:16px}
+  main{max-width:1040px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:30px;line-height:1.25;margin:0 0 10px}
+  h2{font-size:22px;margin:0 0 6px}
+  h3{font-size:17px;margin:0 0 6px}
+  p{margin:0 0 10px}
+  .muted{color:var(--muted)}
+  section{margin-top:44px}
+  .lead{font-size:18px;color:var(--muted);max-width:760px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .grid{display:grid;gap:14px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .g5{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;color:#fff}
+  .pill.ai{background:var(--ai)} .pill.aih{background:var(--aih)} .pill.man{background:var(--man)}
+  .warn{border-left:4px solid var(--aih);background:var(--soft);padding:12px 16px;border-radius:8px}
+  button{font:inherit;cursor:pointer}
+  .btn{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:8px;padding:6px 12px;font-size:14px;font-weight:600}
+  .btn:hover,.btn:focus-visible{background:var(--accent);color:#fff;outline:none}
+  .term{border:none;background:none;padding:0;color:inherit;border-bottom:1.5px dotted var(--accent);font-weight:600}
+  .term:hover{color:var(--accent)}
+  /* pipeline */
+  .step{position:relative;display:flex;flex-direction:column;gap:8px}
+  .step .num{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+  .step p{font-size:14px;color:var(--muted);flex:1}
+  .stephint{font-size:13px;color:var(--muted);margin-top:6px}
+  /* bars */
+  .row{display:grid;grid-template-columns:230px 1fr 1fr;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:none}
+  .row .nm b{display:block;font-size:15px}
+  .row .nm span{font-size:13px;color:var(--muted)}
+  .row.hl{background:var(--soft);margin:0 -20px;padding:12px 20px;border-radius:10px}
+  .bar{position:relative;height:22px;background:var(--line);border-radius:6px;overflow:visible}
+  .bar i{display:block;height:100%;border-radius:6px}
+  .bar .v{position:absolute;left:calc(var(--w) + 8px);top:0;font-size:13px;font-weight:600;line-height:22px;white-space:nowrap}
+  .bar .eps{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--bad)}
+  .colhead{display:grid;grid-template-columns:230px 1fr 1fr;gap:16px;font-size:13px;color:var(--muted);font-weight:600}
+  .ok{color:var(--good)} .no{color:var(--bad)}
+  .stack{display:flex;height:26px;border-radius:6px;overflow:hidden}
+  .stack div{height:100%;min-width:2px}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+  .slice{display:grid;grid-template-columns:200px 1fr 120px;gap:14px;align-items:center;padding:8px 0}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .kpi .big{font-size:28px;font-weight:700}
+  .kpi .lbl{font-size:13px;color:var(--muted)}
+  /* image cards */
+  .imgcard{display:flex;flex-direction:column;gap:6px;font-size:14px}
+  .scene{height:74px;border-radius:10px;position:relative;overflow:hidden}
+  .scene.day{background:linear-gradient(#9fd0f5,#dceefa)} .scene.night{background:linear-gradient(#141b38,#3a4369)}
+  .scene.dusk{background:linear-gradient(#f2a46b,#5b4a7a)}
+  .scene .road{position:absolute;bottom:0;left:0;right:0;height:26px;background:#555b66}
+  .scene .bx{position:absolute;bottom:8px;border:2px solid #ffd84d;border-radius:2px}
+  .scene .fx{position:absolute;inset:0}
+  .scene .fx.rainy{background:repeating-linear-gradient(110deg,transparent 0 7px,rgba(255,255,255,.35) 7px 8px)}
+  .scene .fx.foggy{background:rgba(220,225,230,.55)}
+  .scene .fx.snowy{background:radial-gradient(circle,#fff 1.2px,transparent 1.6px) 0 0/12px 12px}
+  .meter{height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+  .meter i{display:block;height:100%}
+  /* dialog */
+  dialog{border:none;border-radius:16px;padding:0;max-width:640px;width:calc(100% - 32px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(15,20,35,.55)}
+  .dlg-h{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
+  .dlg-h h3{flex:1;margin:0;font-size:19px}
+  .dlg-b{padding:16px 22px;max-height:65vh;overflow:auto}
+  .dlg-b h4{margin:14px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}
+  .dlg-b h4:first-child{margin-top:0}
+  .dlg-b ul{margin:4px 0 8px;padding-left:20px}
+  .dlg-b code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:4px}
+  .dlg-f{display:flex;justify-content:space-between;padding:12px 22px;border-top:1px solid var(--line)}
+  .x{border:none;background:none;font-size:24px;line-height:1;color:var(--muted)}
+  .io{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+  .io span{background:var(--soft);padding:4px 10px;border-radius:8px}
+  .hidden{display:none}
+  @media (max-width:720px){
+    .row,.colhead{grid-template-columns:1fr} .colhead{display:none}
+    .slice{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="muted" style="font-weight:600;letter-spacing:.04em">DEMO · SANDBOX V0 · DỮ LIỆU GIẢ LẬP</p>
+  <h1>Gán nhãn ảnh giao thông: để máy làm phần dễ, người làm phần khó</h1>
+  <p class="lead">Để dạy xe tự lái “nhìn”, cần hàng nghìn ảnh có người khoanh từng ô tô, người đi bộ, biển báo. Việc này rất tốn công.
+  Dự án thử xem: <b>nếu với mỗi ảnh ta chọn đúng người hay máy làm, có tiết kiệm được giờ công mà vẫn giữ chất lượng không?</b></p>
+</header>
+
+<section>
+  <h2>Mỗi ảnh có 3 cách xử lý</h2>
+  <p class="muted">Hệ thống (gọi là <button class="term" data-term="router">router</button>) quyết định cho từng ảnh một.</p>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><span class="pill ai">AI</span><h3 style="margin-top:8px">Để AI làm</h3>
+      <p class="muted">AI tự khoanh, người chỉ kiểm tra ngẫu nhiên vài ảnh. <b>Nhanh nhất</b>, nhưng lỗi của AI lọt qua nhiều.</p>
+      <p style="font-size:14px">Hợp với: ảnh ban ngày, trời đẹp, ít xe.</p></div>
+    <div class="card"><span class="pill aih">AIH</span><h3 style="margin-top:8px">AI làm trước, người sửa</h3>
+      <p class="muted">Người xem lại toàn bộ kết quả của AI và sửa chỗ sai. <b>Đây là cách đang làm hiện nay.</b></p>
+      <p style="font-size:14px">Hợp với: phần lớn ảnh bình thường.</p></div>
+    <div class="card"><span class="pill man">MAN</span><h3 style="margin-top:8px">Người làm từ đầu</h3>
+      <p class="muted">Bỏ kết quả AI, người tự khoanh lại. <b>Chậm nhất nhưng ít lỗi nhất.</b></p>
+      <p style="font-size:14px">Hợp với: ảnh đêm mưa — AI sai nhiều tới mức sửa còn lâu hơn làm lại, và dễ bỏ sót.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Hệ thống chạy qua 5 bước</h2>
+  <p class="muted">Bấm vào từng bước để xem giải thích chi tiết.</p>
+  <div class="grid g5" style="margin-top:14px" id="steps"></div>
+</section>
+
+<section>
+  <h2>Kết quả</h2>
+  <p class="muted">Đo trên <b id="ntest"></b> ảnh kiểm tra mà hệ thống chưa từng thấy. Vạch đỏ là
+  <button class="term" data-term="eps">mức lỗi cho phép</button> (<b id="epsTxt"></b>).</p>
+
+  <div class="kpis" style="margin:16px 0">
+    <div class="card kpi"><div class="big" id="kSave"></div><div class="lbl">giờ công tiết kiệm so với cách hiện nay (AI làm, người sửa hết)</div></div>
+    <div class="card kpi"><div class="big" id="kErr"></div><div class="lbl">mức lỗi của router — vẫn dưới mức cho phép</div></div>
+    <div class="card kpi"><div class="big" id="kOracle"></div><div class="lbl">mức tiết kiệm tối đa về lý thuyết, nếu đoán đúng 100% (<button class="term" data-term="oracle">oracle</button>)</div></div>
+  </div>
+
+  <div class="card">
+    <div class="colhead"><div>Cách xử lý</div><div>Tổng giờ công</div><div>Mức lỗi trung bình <button class="term" data-term="err" style="font-weight:600">(?)</button></div></div>
+    <div id="bars"></div>
+    <div style="margin-top:12px"><button class="btn" id="more">Xem thêm các cách so sánh khác</button></div>
+  </div>
+</section>
+
+<section>
+  <h2>Router chia việc thế nào?</h2>
+  <p class="muted">Router giao gần như mọi ảnh cho “AI làm, người sửa”, chỉ tách ra phần nhỏ ảnh dễ cho AI và ảnh khó cho người làm lại.</p>
+  <div class="card" style="margin-top:12px">
+    <div class="legend" style="margin-bottom:10px">
+      <span style="--c:var(--ai)">AI làm</span><span style="--c:var(--aih)">AI làm, người sửa</span><span style="--c:var(--man)">Người làm từ đầu</span>
+    </div>
+    <div id="routerMix"></div>
+    <h3 style="margin-top:22px">Theo điều kiện chụp</h3>
+    <p class="muted" style="font-size:14px">Ảnh càng khó (đêm, thời tiết xấu), router càng đẩy sang người làm từ đầu. Cột phải: tỷ lệ lỗi trung bình của AI trên nhóm đó.</p>
+    <div id="slices"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Router “nhìn thấy” gì ở mỗi ảnh?</h2>
+  <p class="muted">Router <b>không biết đáp án</b>. Nó chỉ thấy thông tin như dưới đây (lấy từ ảnh mẫu) và phải đoán ảnh này khó hay dễ.</p>
+  <div class="grid g3" style="margin-top:12px" id="cards"></div>
+</section>
+
+<section>
+  <h2>Đọc kết quả này thế nào cho đúng</h2>
+  <div class="card">
+    <ul style="margin:0;padding-left:20px">
+      <li><b>Hướng đi có cơ sở:</b> chia ngẫu nhiên với cùng tỷ lệ thì <b id="rFail"></b>, còn router thì đạt. Nghĩa là router chọn ảnh có lý, không phải may mắn.</li>
+      <li><b>Nhưng tiết kiệm còn nhỏ:</b> <span id="gapTxt"></span></li>
+      <li><b>AI làm hết thì quá rẻ nhưng không dùng được:</b> lỗi <span id="bpErr"></span>, gấp nhiều lần mức cho phép.</li>
+    </ul>
+  </div>
+  <div class="warn" style="margin-top:14px">
+    <b>Giới hạn quan trọng:</b> bản này dùng ảnh, AI và người gán nhãn đều là <b>giả lập</b>; chưa chạy trên ảnh thật.
+    “Jev” hiện là mô hình thay thế chạy local. Các con số chỉ để kiểm tra ý tưởng và logic, <b>không phải kết quả nghiên cứu</b>.
+  </div>
+</section>
+
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-h"><div class="step"><div class="num" id="dlgNum"></div></div><h3 id="dlgTitle"></h3><button class="x" aria-label="Đóng" id="dlgX">×</button></div>
+  <div class="dlg-b" id="dlgBody"></div>
+  <div class="dlg-f" id="dlgFoot"><button class="btn" id="prev">← Bước trước</button><button class="btn" id="next">Bước sau →</button></div>
+</dialog>
+
+<script>
+const DATA = {"eps": 0.099, "n_total": 4000, "n_train": 1600, "n_calib": 800, "n_test": 1600, "mae_gbm": 82.9, "mae_naive": 119.0, "summary": [{"code": "A", "name": "A Manual 100%", "hours": 194.15243545227335, "sec_per_image": 436.842979767615, "err": 0.026273984266091174, "ai": 0.0, "aih": 0.0, "man": 1.0, "ok": true}, {"code": "B", "name": "B AI + người sửa 100%", "hours": 100.23580163542879, "sec_per_image": 225.53055367971476, "err": 0.09592848845942377, "ai": 0.0, "aih": 1.0, "man": 0.0, "ok": true}, {"code": "B'", "name": "B' AI-only + QC mẫu", "hours": 10.610397941320658, "sec_per_image": 23.87339536797148, "err": 0.4275027751986017, "ai": 1.0, "aih": 0.0, "man": 0.0, "ok": false}, {"code": "C1", "name": "C1 Ngưỡng confidence", "hours": 100.23580163542879, "sec_per_image": 225.53055367971476, "err": 0.09592848845942377, "ai": 0.0, "aih": 1.0, "man": 0.0, "ok": true}, {"code": "C3", "name": "C3 Ngưỡng đã calibrate", "hours": 100.23580163542879, "sec_per_image": 225.53055367971476, "err": 0.09592848845942377, "ai": 0.0, "aih": 1.0, "man": 0.0, "ok": true}, {"code": "C4", "name": "C4 Hai ngưỡng, ba luồng", "hours": 100.37594294123633, "sec_per_image": 225.84587161778174, "err": 0.09561598845942379, "ai": 0.0, "aih": 0.994375, "man": 0.005625, "ok": true}, {"code": "D-GBM", "name": "D Router GBM (chi phí + rủi ro)", "hours": 98.36906444985222, "sec_per_image": 221.33039501216751, "err": 0.09766231092302383, "ai": 0.03, "aih": 0.921875, "man": 0.048125, "ok": true}, {"code": "D-Jev", "name": "D Router kiểu Jev (stand-in)", "hours": 99.9990726043511, "sec_per_image": 224.99791335978998, "err": 0.09512569674872698, "ai": 0.045, "aih": 0.86125, "man": 0.09375, "ok": true}, {"code": "R", "name": "R Ngẫu nhiên (cùng tỉ lệ D)", "hours": 102.08124458157849, "sec_per_image": 229.6828003085516, "err": 0.10257063556362081, "ai": 0.03, "aih": 0.921875, "man": 0.048125, "ok": false}, {"code": "O", "name": "O Oracle (biết đáp án)", "hours": 80.8711188260908, "sec_per_image": 181.96001735870428, "err": 0.09886643149319102, "ai": 0.1675, "aih": 0.6475, "man": 0.185, "ok": true}], "slices": [{"slice": "day|bad_weather", "so_anh": 171, "ti_le_AI": 0.023391812865497075, "ti_le_MAN": 0.07017543859649122, "loi_pre_label_tb": 0.4966623804487757, "giay_AIH_tb": 254.07493284703915, "giay_MAN_tb": 406.65762867814374}, {"slice": "day|clear", "so_anh": 825, "ti_le_AI": 0.03636363636363636, "ti_le_MAN": 0.006060606060606061, "loi_pre_label_tb": 0.3232849522939953, "giay_AIH_tb": 182.291806034518, "giay_MAN_tb": 439.8578517429943}, {"slice": "night|bad_weather", "so_anh": 106, "ti_le_AI": 0.009433962264150943, "ti_le_MAN": 0.3867924528301887, "loi_pre_label_tb": 0.6893181199543194, "giay_AIH_tb": 361.70438911143424, "giay_MAN_tb": 454.8457676713571}, {"slice": "night|clear", "so_anh": 498, "ti_le_AI": 0.02610441767068273, "ti_le_MAN": 0.03815261044176707, "loi_pre_label_tb": 0.5206774435809599, "giay_AIH_tb": 258.37483362733036, "giay_MAN_tb": 438.38139370097866}], "cards": [{"timeofday": "night", "weather": "foggy", "scene": "highway", "n_pred": 2, "n_below_threshold": 0, "conf_mean": 0.54, "conf_min": 0.415, "conf_hist": [1, 1, 0, 0], "top3_uncertainty": 0.46, "small_box_ratio": 1.0, "tta_consensus": 0.591, "class_mix": {"car": 2}}, {"timeofday": "night", "weather": "clear", "scene": "residential", "n_pred": 8, "n_below_threshold": 1, "conf_mean": 0.656, "conf_min": 0.337, "conf_hist": [3, 1, 3, 1], "top3_uncertainty": 0.558, "small_box_ratio": 0.5, "tta_consensus": 0.642, "class_mix": {"car": 6, "traffic light": 1, "pedestrian": 1}}, {"timeofday": "night", "weather": "clear", "scene": "city street", "n_pred": 12, "n_below_threshold": 2, "conf_mean": 0.626, "conf_min": 0.415, "conf_hist": [4, 3, 5, 0], "top3_uncertainty": 0.568, "small_box_ratio": 0.167, "tta_consensus": 0.495, "class_mix": {"car": 8, "traffic sign": 2, "pedestrian": 1, "truck": 1}}, {"timeofday": "daytime", "weather": "partly cloudy", "scene": "highway", "n_pred": 8, "n_below_threshold": 0, "conf_mean": 0.631, "conf_min": 0.308, "conf_hist": [3, 1, 4, 0], "top3_uncertainty": 0.613, "small_box_ratio": 0.25, "tta_consensus": 0.927, "class_mix": {"car": 4, "traffic sign": 3, "traffic light": 1}}, {"timeofday": "daytime", "weather": "partly cloudy", "scene": "highway", "n_pred": 7, "n_below_threshold": 1, "conf_mean": 0.577, "conf_min": 0.331, "conf_hist": [2, 3, 2, 0], "top3_uncertainty": 0.598, "small_box_ratio": 0.286, "tta_consensus": 0.928, "class_mix": {"car": 5, "truck": 2}}, {"timeofday": "daytime", "weather": "undefined", "scene": "highway", "n_pred": 4, "n_below_threshold": 2, "conf_mean": 0.487, "conf_min": 0.3, "conf_hist": [3, 0, 1, 0], "top3_uncertainty": 0.607, "small_box_ratio": 0.75, "tta_consensus": 0.82, "class_mix": {"car": 1, "traffic sign": 2, "truck": 1}}, {"timeofday": "daytime", "weather": "clear", "scene": "city street", "n_pred": 15, "n_below_threshold": 0, "conf_mean": 0.688, "conf_min": 0.504, "conf_hist": [0, 9, 5, 1], "top3_uncertainty": 0.463, "small_box_ratio": 0.2, "tta_consensus": 0.684, "class_mix": {"car": 8, "traffic sign": 4, "pedestrian": 3}}, {"timeofday": "night", "weather": "clear", "scene": "city street", "n_pred": 15, "n_below_threshold": 3, "conf_mean": 0.64, "conf_min": 0.371, "conf_hist": [3, 6, 5, 1], "top3_uncertainty": 0.581, "small_box_ratio": 0.133, "tta_consensus": 0.413, "class_mix": {"car": 10, "traffic sign": 2, "traffic light": 1, "truck": 1, "motorcycle": 1}}, {"timeofday": "daytime", "weather": "clear", "scene": "city street", "n_pred": 12, "n_below_threshold": 1, "conf_mean": 0.634, "conf_min": 0.344, "conf_hist": [2, 7, 3, 0], "top3_uncertainty": 0.54, "small_box_ratio": 0.083, "tta_consensus": 0.736, "class_mix": {"car": 6, "traffic sign": 3, "traffic light": 1, "pedestrian": 1, "truck": 1}}, {"timeofday": "daytime", "weather": "clear", "scene": "city street", "n_pred": 15, "n_below_threshold": 3, "conf_mean": 0.639, "conf_min": 0.38, "conf_hist": [2, 8, 5, 0], "top3_uncertainty": 0.554, "small_box_ratio": 0.2, "tta_consensus": 0.766, "class_mix": {"car": 7, "traffic sign": 3, "pedestrian": 2, "truck": 1, "bus": 1, "rider": 1}}, {"timeofday": "daytime", "weather": "clear", "scene": "residential", "n_pred": 10, "n_below_threshold": 0, "conf_mean": 0.524, "conf_min": 0.313, "conf_hist": [5, 2, 3, 0], "top3_uncertainty": 0.676, "small_box_ratio": 0.5, "tta_consensus": 0.754, "class_mix": {"car": 5, "traffic sign": 2, "traffic light": 1, "pedestrian": 1, "truck": 1}}, {"timeofday": "dawn/dusk", "weather": "clear", "scene": "residential", "n_pred": 11, "n_below_threshold": 3, "conf_mean": 0.646, "conf_min": 0.391, "conf_hist": [3, 4, 4, 0], "top3_uncertainty": 0.584, "small_box_ratio": 0.182, "tta_consensus": 0.742, "class_mix": {"car": 5, "traffic sign": 1, "traffic light": 2, "truck": 3}}, {"timeofday": "daytime", "weather": "rainy", "scene": "highway", "n_pred": 7, "n_below_threshold": 3, "conf_mean": 0.673, "conf_min": 0.433, "conf_hist": [2, 1, 4, 0], "top3_uncertainty": 0.503, "small_box_ratio": 0.0, "tta_consensus": 0.623, "class_mix": {"car": 4, "pedestrian": 3}}, {"timeofday": "night", "weather": "rainy", "scene": "city street", "n_pred": 10, "n_below_threshold": 1, "conf_mean": 0.622, "conf_min": 0.329, "conf_hist": [1, 6, 3, 0], "top3_uncertainty": 0.519, "small_box_ratio": 0.0, "tta_consensus": 0.391, "class_mix": {"car": 5, "traffic sign": 2, "traffic light": 1, "truck": 1, "bus": 1}}, {"timeofday": "daytime", "weather": "snowy", "scene": "city street", "n_pred": 12, "n_below_threshold": 1, "conf_mean": 0.607, "conf_min": 0.357, "conf_hist": [5, 2, 4, 1], "top3_uncertainty": 0.608, "small_box_ratio": 0.167, "tta_consensus": 0.676, "class_mix": {"car": 6, "traffic sign": 2, "traffic light": 1, "pedestrian": 2, "truck": 1}}, {"timeofday": "night", "weather": "partly cloudy", "scene": "city street", "n_pred": 16, "n_below_threshold": 2, "conf_mean": 0.642, "conf_min": 0.355, "conf_hist": [3, 6, 7, 0], "top3_uncertainty": 0.616, "small_box_ratio": 0.125, "tta_consensus": 0.561, "class_mix": {"car": 12, "traffic sign": 1, "traffic light": 2, "truck": 1}}, {"timeofday": "night", "weather": "snowy", "scene": "city street", "n_pred": 8, "n_below_threshold": 3, "conf_mean": 0.601, "conf_min": 0.373, "conf_hist": [1, 6, 1, 0], "top3_uncertainty": 0.521, "small_box_ratio": 0.25, "tta_consensus": 0.42, "class_mix": {"car": 3, "traffic sign": 4, "pedestrian": 1}}, {"timeofday": "night", "weather": "undefined", "scene": "city street", "n_pred": 9, "n_below_threshold": 1, "conf_mean": 0.669, "conf_min": 0.33, "conf_hist": [2, 2, 5, 0], "top3_uncertainty": 0.577, "small_box_ratio": 0.444, "tta_consensus": 0.536, "class_mix": {"car": 7, "traffic light": 1, "train": 1}}, {"timeofday": "daytime", "weather": "clear", "scene": "highway", "n_pred": 6, "n_below_threshold": 3, "conf_mean": 0.546, "conf_min": 0.333, "conf_hist": [3, 1, 2, 0], "top3_uncertainty": 0.61, "small_box_ratio": 0.5, "tta_consensus": 0.818, "class_mix": {"car": 4, "traffic sign": 1, "truck": 1}}, {"timeofday": "daytime", "weather": "clear", "scene": "city street", "n_pred": 14, "n_below_threshold": 1, "conf_mean": 0.664, "conf_min": 0.362, "conf_hist": [2, 6, 5, 1], "top3_uncertainty": 0.579, "small_box_ratio": 0.214, "tta_consensus": 0.841, "class_mix": {"car": 8, "traffic sign": 3, "traffic light": 1, "pedestrian": 2}}]};
+if (!DATA) {
+  document.querySelector('main').innerHTML = `<div class="warn" style="font-size:17px">
+    <b>Đây là file khuôn (template), chưa có số liệu.</b><br>
+    Chạy <code>python make_demo.py</code> rồi mở <b>results/demo.html</b>.</div>`;
+  throw new Error('Template chưa có DATA — mở results/demo.html');
+}
+const S = Object.fromEntries(DATA.summary.map(r => [r.code, r]));
+const pct = (x, d=1) => (x*100).toFixed(d).replace('.', ',') + '%';
+const num = (x, d=1) => x.toFixed(d).replace('.', ',');
+const fmtInt = n => n.toLocaleString('vi-VN');
+const eps = DATA.eps;
+const B = S['B'], D = S['D-GBM'], O = S['O'];
+
+/* ---------- glossary ---------- */
+const TERMS = {
+  router: ['Router là gì?', `<p>Router là “người điều phối”: nhìn từng ảnh rồi quyết định giao cho AI, cho AI + người sửa, hay cho người làm lại từ đầu.</p>
+    <p>Giống như quản lý kho chia đơn hàng: đơn đơn giản giao máy, đơn phức tạp giao người có kinh nghiệm.</p>`],
+  eps: ['Mức lỗi cho phép (ε)', `<p>Là mức lỗi tối đa mà ta chấp nhận. Ở đây đặt bằng <b>${pct(eps)}</b> — đúng bằng mức lỗi của cách làm hiện nay (AI làm, người sửa hết).</p>
+    <p>Ý nghĩa: router chỉ được tính là “thành công” nếu <b>không làm chất lượng tệ hơn hiện nay</b>.</p>`],
+  err: ['“Mức lỗi” tính thế nào?', `<p>Với mỗi ảnh: lấy số vật thể bị khoanh sai hoặc bỏ sót, chia cho tổng số vật thể trong ảnh. Rồi lấy trung bình trên tất cả ảnh.</p>
+    <p>Ví dụ: ảnh có 10 xe, sót 1 xe → ảnh đó lỗi 10%.</p><p><b>Không phải</b> tỷ lệ ảnh bị sai.</p>`],
+  oracle: ['Oracle là gì?', `<p>Một router “ăn gian”: được biết trước đáp án nên luôn chọn đúng cách rẻ nhất mà vẫn đủ chất lượng cho từng ảnh.</p>
+    <p>Không thể làm được trong thực tế, nhưng cho biết <b>trần tiết kiệm tối đa</b> để so sánh.</p>`],
+  gbm: ['GBM là gì?', `<p>Gradient Boosting Machine — một kiểu mô hình học máy phổ biến, gồm nhiều “cây quyết định” nhỏ, cây sau sửa sai cho cây trước.</p>
+    <p>Hiểu đơn giản: một chuỗi câu hỏi có/không (“ban đêm không? AI có tự tin không? nhiều xe nhỏ không?”) để đoán ra một con số.</p>`],
+  calib: ['Hiệu chỉnh (calibration) là gì?', `<p>Mô hình đoán thì luôn có sai số. Ta dùng một nhóm ảnh riêng (tập calibration) để chỉnh “độ khắt khe” của router: siết lại tới khi lỗi thực tế trên nhóm này không vượt mức cho phép.</p>
+    <p>Giống như chỉnh cân trước khi dùng: cân thử với quả cân chuẩn rồi mới cân hàng thật.</p>`],
+  gt: ['Nhãn chuẩn là gì?', `<p>Đáp án đúng cho mỗi ảnh: vị trí và loại của từng vật thể. Dùng để chấm điểm, router <b>không</b> được nhìn thấy khi ra quyết định.</p>`],
+};
+
+/* ---------- pipeline steps ---------- */
+const STEPS = [
+  { t:'Tạo dữ liệu giả lập', s:'Tạo ảnh “ảo”, đáp án đúng và kết quả AI có lỗi.',
+    body:`<h4>Bước này làm gì</h4>
+      <p>Chưa dùng ảnh thật, nên hệ thống tự tạo <b>${fmtInt(DATA.n_total)} ảnh ảo</b>. Mỗi ảnh có:</p>
+      <ul><li>Thông tin chụp: ngày/đêm, thời tiết, loại đường.</li>
+      <li><button class="term" data-term="gt">Nhãn chuẩn</button>: các ô khoanh đúng quanh xe, người, biển báo.</li>
+      <li>Kết quả của AI: cố tình có lỗi — thừa ô, thiếu ô, lệch vị trí, nhầm loại.</li></ul>
+      <h4>Ví dụ đời thường</h4>
+      <p>Giống giáo viên tự soạn đề và đáp án, rồi tạo sẵn bài làm của một học sinh hay sai, để thử cách chấm trước khi chấm bài thật.</p>
+      <h4>Điểm đáng chú ý</h4>
+      <p>AI được cho sai nhiều hơn ở ảnh đêm, mưa, đông xe và vật thể nhỏ — giống thực tế.</p>
+      <p>Ảnh được chia 3 nhóm: <b>${fmtInt(DATA.n_train)}</b> để học, <b>${fmtInt(DATA.n_calib)}</b> để hiệu chỉnh, <b>${fmtInt(DATA.n_test)}</b> để kiểm tra cuối.</p>
+      <h4>Cho kỹ thuật</h4><p><code>aao/simulate.py</code></p>` },
+  { t:'So kết quả AI với đáp án', s:'Đếm xem phải sửa những gì ở mỗi ảnh.',
+    body:`<h4>Bước này làm gì</h4>
+      <p>Đặt kết quả AI cạnh đáp án, ghép từng ô của AI với ô đúng gần nhất, rồi đếm số việc người phải làm:</p>
+      <ul><li><b>Xóa</b> ô thừa (AI khoanh thứ không có).</li><li><b>Vẽ thêm</b> ô AI bỏ sót.</li>
+      <li><b>Chỉnh</b> ô lệch vị trí.</li><li><b>Đổi loại</b> (AI gọi xe tải là ô tô).</li><li><b>Xác nhận</b> ô đã đúng.</li></ul>
+      <div class="io"><span>Kết quả AI + đáp án</span>→<span>Danh sách việc cần sửa</span></div>
+      <h4>Ví dụ đời thường</h4><p>Như chấm bài: đếm câu sai, câu thiếu, câu cần sửa lại chút ít.</p>
+      <h4>Cho kỹ thuật</h4><p>Ghép cặp bằng thuật toán Hungarian trên độ chồng lấn (IoU). <code>aao/matching.py</code></p>` },
+  { t:'Giả lập thời gian và lỗi của người', s:'Mỗi cách xử lý tốn bao lâu, còn sót bao nhiêu lỗi.',
+    body:`<h4>Bước này làm gì</h4>
+      <p>Với mỗi ảnh, tính thử cả 3 cách (AI / AI + người sửa / người làm từ đầu): <b>mất bao nhiêu giây</b> và <b>còn sót bao nhiêu lỗi</b>.</p>
+      <ul><li>Mỗi thao tác có thời gian riêng, ví dụ: mở ảnh ~10 giây, xác nhận ~2 giây, xóa ~3 giây, đổi loại ~4 giây, chỉnh ~7 giây, vẽ mới ~24 giây.</li>
+      <li>Người sửa có xu hướng <b>tin theo AI</b> nên dễ bỏ sót lỗi; người làm từ đầu chậm hơn nhưng sót ít hơn.</li>
+      <li>Mỗi người làm nhanh chậm khác nhau một chút.</li></ul>
+      <h4>Ví dụ đời thường</h4><p>Sửa một bài văn viết dở có khi lâu hơn viết lại — và khi sửa, ta dễ bỏ qua lỗi vì đọc lướt theo câu có sẵn.</p>
+      <h4>Kết quả</h4><p>Ta có “đáp án chi phí” cho từng ảnh, dùng để dạy router ở bước sau.</p>
+      <h4>Cho kỹ thuật</h4><p><code>aao/humans.py</code>, <code>aao/cost_model.py</code></p>` },
+  { t:'Dạy máy đoán trước độ khó', s:'Học từ ảnh mẫu để đoán: ảnh này tốn bao lâu, rủi ro bao nhiêu.',
+    body:`<h4>Bước này làm gì</h4>
+      <p>Huấn luyện mô hình <button class="term" data-term="gbm">GBM</button> trên ${fmtInt(DATA.n_train)} ảnh học. Với ảnh mới, mô hình đoán:</p>
+      <ul><li><b>Chi phí</b>: mỗi cách xử lý sẽ tốn bao nhiêu giây.</li><li><b>Rủi ro</b>: mỗi cách sẽ để sót bao nhiêu lỗi.</li></ul>
+      <h4>Mô hình được nhìn gì?</h4>
+      <p>Chỉ những thứ có sẵn khi chưa có đáp án: ngày/đêm, thời tiết, số vật thể AI thấy, AI tự tin bao nhiêu, có nhiều vật nhỏ không… (xem mục “Router nhìn thấy gì” bên dưới).
+      <b>Không được nhìn đáp án</b> — nếu không sẽ là ăn gian.</p>
+      <h4>Đoán tốt cỡ nào?</h4>
+      <p>${DATA.mae_gbm!=null ? `Đoán thời gian sửa mỗi ảnh lệch trung bình <b>${num(DATA.mae_gbm)} giây</b>, so với <b>${num(DATA.mae_naive)} giây</b> nếu chỉ đếm số ô rồi nhân thời gian trung bình.` : ''}</p>
+      <h4>Ví dụ đời thường</h4><p>Như thợ sửa xe nhìn qua tình trạng xe là ước được “việc này mất khoảng 2 tiếng”.</p>
+      <h4>Cho kỹ thuật</h4><p><code>aao/features.py</code> (thẻ trạng thái), <code>aao/scorers.py</code> (GBM, chỗ cắm Jev)</p>` },
+  { t:'Chọn cách xử lý và kiểm tra', s:'Chọn cách cho từng ảnh, hiệu chỉnh ngưỡng, rồi chấm trên ảnh mới.',
+    body:`<h4>Bước này làm gì</h4>
+      <ol style="padding-left:20px;margin:4px 0 8px">
+      <li><b>Chọn:</b> với mỗi ảnh, chọn cách rẻ nhất mà rủi ro đoán được vẫn chấp nhận được.</li>
+      <li><b><button class="term" data-term="calib">Hiệu chỉnh</button>:</b> trên ${fmtInt(DATA.n_calib)} ảnh riêng, chỉnh độ khắt khe sao cho lỗi thực tế không vượt <b>${pct(eps)}</b>.</li>
+      <li><b>Kiểm tra cuối:</b> chạy trên ${fmtInt(DATA.n_test)} ảnh chưa từng dùng, đo giờ công và lỗi thật.</li></ol>
+      <h4>Ví dụ đời thường</h4><p>Học bài (bước 4) → làm đề thử để biết mình hay sai chỗ nào (hiệu chỉnh) → thi thật (kiểm tra).</p>
+      <h4>Để so sánh công bằng</h4>
+      <p>Router được đặt cạnh các cách khác: người làm hết, AI làm hết, chia ngẫu nhiên, và “oracle” biết trước đáp án.</p>
+      <h4>Cho kỹ thuật</h4><p>Chọn ngưỡng bằng conformal risk control. <code>aao/policies.py</code>, <code>run_sandbox.py</code></p>` },
+];
+
+const dlg = document.getElementById('dlg');
+let cur = -1;
+function openStep(i){
+  cur = i;
+  document.getElementById('dlgNum').textContent = i+1;
+  document.getElementById('dlgNum').parentElement.classList.remove('hidden');
+  document.getElementById('dlgTitle').textContent = STEPS[i].t;
+  document.getElementById('dlgBody').innerHTML = STEPS[i].body;
+  document.getElementById('dlgFoot').classList.remove('hidden');
+  document.getElementById('prev').disabled = i===0;  document.getElementById('prev').style.visibility = i===0?'hidden':'';
+  document.getElementById('next').style.visibility = i===STEPS.length-1?'hidden':'';
+  if(!dlg.open) dlg.showModal();
+  document.getElementById('dlgBody').scrollTop = 0;
+}
+function openTerm(k){
+  cur = -1;
+  document.getElementById('dlgNum').parentElement.classList.add('hidden');
+  document.getElementById('dlgTitle').textContent = TERMS[k][0];
+  document.getElementById('dlgBody').innerHTML = TERMS[k][1];
+  document.getElementById('dlgFoot').classList.add('hidden');
+  if(!dlg.open) dlg.showModal();
+}
+document.getElementById('prev').onclick = () => openStep(cur-1);
+document.getElementById('next').onclick = () => openStep(cur+1);
+document.getElementById('dlgX').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+document.addEventListener('click', e => { const t = e.target.closest('.term'); if(t){ openTerm(t.dataset.term); } });
+document.addEventListener('keydown', e => { if(!dlg.open || cur<0) return;
+  if(e.key==='ArrowRight' && cur<STEPS.length-1) openStep(cur+1);
+  if(e.key==='ArrowLeft' && cur>0) openStep(cur-1); });
+
+document.getElementById('steps').innerHTML = STEPS.map((s,i)=>`
+  <div class="card step"><div class="num">${i+1}</div><h3>${s.t}</h3><p>${s.s}</p>
+  <div><button class="btn" data-step="${i}">Giải thích</button></div></div>`).join('');
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => openStep(+b.dataset.step));
+
+/* ---------- results ---------- */
+const NAMES = {
+  'A':['Người làm hết','mọi ảnh người khoanh từ đầu'],
+  'B':['AI làm, người sửa hết','cách đang làm hiện nay'],
+  "B'":['AI làm, chỉ kiểm tra vài ảnh','rẻ nhất'],
+  'D-GBM':['Router thông minh (GBM)','tự chọn cách cho từng ảnh'],
+  'C1':['Ngưỡng theo độ tự tin của AI','AI tự tin thấp → người sửa'],
+  'C3':['Ngưỡng độ tự tin đã hiệu chỉnh','như trên, chỉnh theo từng loại vật'],
+  'C4':['Hai ngưỡng, ba luồng','tự tin cao/vừa/thấp → AI/sửa/làm lại'],
+  'D-Jev':['Router kiểu Jev (bản thay thế)','mô hình Jev chạy local'],
+  'R':['Chia ngẫu nhiên','cùng tỷ lệ với router GBM'],
+  'O':['Oracle — biết trước đáp án','trần lý thuyết, không làm được thật'],
+};
+const MAIN = ['A','B',"B'",'D-GBM'], EXTRA = ['C1','C3','C4','D-Jev','R','O'];
+const maxH = Math.max(...DATA.summary.map(r=>r.hours));
+const maxE = Math.max(...DATA.summary.map(r=>r.err), eps*1.2);
+function row(code){
+  const r = S[code]; if(!r) return '';
+  const [n, sub] = NAMES[code] || [r.name, ''];
+  const wH = r.hours/maxH*80, wE = r.err/maxE*80, wEps = eps/maxE*80;
+  const col = code==='D-GBM' ? 'var(--accent)' : 'var(--muted)';
+  return `<div class="row ${code==='D-GBM'?'hl':''} ${EXTRA.includes(code)?'extra hidden':''}">
+    <div class="nm"><b>${n}</b><span>${sub}</span></div>
+    <div class="bar" style="--w:${wH}%"><i style="width:${wH}%;background:${col}"></i><span class="v">${num(r.hours,1)} giờ</span></div>
+    <div class="bar" style="--w:${wE}%"><i style="width:${wE}%;background:${r.ok?'var(--good)':'var(--bad)'}"></i>
+      <div class="eps" style="left:${wEps}%" title="Mức lỗi cho phép"></div>
+      <span class="v ${r.ok?'ok':'no'}">${pct(r.err)} ${r.ok?'✓ đạt':'✗ vượt mức'}</span></div>
+  </div>`;
+}
+document.getElementById('bars').innerHTML = [...MAIN, ...EXTRA].map(row).join('');
+document.getElementById('more').onclick = function(){
+  const show = this.dataset.open !== '1'; this.dataset.open = show?'1':'0';
+  document.querySelectorAll('.extra').forEach(e=>e.classList.toggle('hidden', !show));
+  this.textContent = show ? 'Ẩn bớt' : 'Xem thêm các cách so sánh khác';
+};
+document.getElementById('ntest').textContent = fmtInt(DATA.n_test);
+document.getElementById('epsTxt').textContent = pct(eps);
+const saveH = B.hours - D.hours;
+document.getElementById('kSave').textContent = `${num(saveH,2)} giờ (${pct(saveH/B.hours)})`;
+document.getElementById('kErr').textContent = pct(D.err);
+document.getElementById('kOracle').textContent = pct((B.hours-O.hours)/B.hours);
+const C3 = S['C3'];
+const gap = (C3.hours - D.hours)/(C3.hours - O.hours);
+document.getElementById('gapTxt').textContent =
+  `router mới tiết kiệm ${pct(saveH/B.hours)}, trong khi về lý thuyết có thể tới ${pct((B.hours-O.hours)/B.hours)}. ` +
+  `Tức là mới lấp được khoảng ${pct(gap,0)} khoảng cách tới mức lý tưởng — cần cải thiện khả năng đoán độ khó (ví dụ dùng Jev thật, dữ liệu thật).`;
+const R = S['R'];
+document.getElementById('rFail').textContent = R ? `lỗi ${pct(R.err)} — vượt mức cho phép` : 'vượt mức cho phép';
+document.getElementById('bpErr').textContent = pct(S["B'"].err);
+
+/* ---------- router mix ---------- */
+const stack = (ai, aih, man) => `<div class="stack">
+  <div style="width:${ai*100}%;background:var(--ai)" title="AI ${pct(ai)}"></div>
+  <div style="width:${aih*100}%;background:var(--aih)" title="AI + người sửa ${pct(aih)}"></div>
+  <div style="width:${man*100}%;background:var(--man)" title="Người làm ${pct(man)}"></div></div>`;
+document.getElementById('routerMix').innerHTML = stack(D.ai, D.aih, D.man) +
+  `<p style="font-size:14px;margin-top:8px"><span class="pill ai">AI ${pct(D.ai)}</span> <span class="pill aih">AI + người sửa ${pct(D.aih)}</span> <span class="pill man">Người làm ${pct(D.man)}</span></p>`;
+const SL = {'day|clear':'Ban ngày, trời đẹp','day|bad_weather':'Ban ngày, thời tiết xấu','night|clear':'Ban đêm, trời đẹp','night|bad_weather':'Ban đêm, thời tiết xấu'};
+document.getElementById('slices').innerHTML = DATA.slices.map(s => {
+  const man = s.ti_le_MAN, ai = s.ti_le_AI, aih = 1-ai-man;
+  return `<div class="slice"><div><b>${SL[s.slice]||s.slice}</b><br><span class="muted" style="font-size:13px">${fmtInt(s.so_anh)} ảnh · người làm lại ${pct(man)}</span></div>
+    ${stack(ai,aih,man)}<div style="font-size:13px">AI sai ~${pct(s.loi_pre_label_tb,0)}<div class="meter"><i style="width:${s.loi_pre_label_tb*100}%;background:var(--bad)"></i></div></div></div>`;
+}).join('');
+
+/* ---------- state cards ---------- */
+const TOD = {daytime:'Ban ngày', night:'Ban đêm', 'dawn/dusk':'Chạng vạng'};
+const WX = {clear:'trời quang','partly cloudy':'ít mây',overcast:'u ám',rainy:'mưa',snowy:'tuyết',foggy:'sương mù',undefined:'không rõ thời tiết'};
+const SC = {'city street':'phố','highway':'cao tốc','residential':'khu dân cư','tunnel':'đường hầm','parking lot':'bãi đỗ xe','gas stations':'trạm xăng'};
+const CL = {car:'ô tô',truck:'xe tải',bus:'xe buýt',pedestrian:'người đi bộ',rider:'người lái xe',bike:'xe đạp',motor:'xe máy','traffic light':'đèn giao thông','traffic sign':'biển báo',train:'tàu'};
+function pick(cards){ // chọn ảnh đa dạng: ưu tiên khác điều kiện
+  const seen = new Set(), out = [];
+  for(const c of cards){ const k = c.timeofday+c.weather; if(!seen.has(k)){ seen.add(k); out.push(c);} if(out.length===6) break; }
+  for(const c of cards){ if(out.length>=6) break; if(!out.includes(c)) out.push(c); }
+  return out;
+}
+document.getElementById('cards').innerHTML = pick(DATA.cards).map(c => {
+  const sky = c.timeofday==='night'?'night':(c.timeofday==='daytime'?'day':'dusk');
+  const n = Math.min(c.n_pred, 7);
+  const boxes = Array.from({length:n},(_,i)=>{ const small = i < Math.round(n*c.small_box_ratio);
+    const w = small?10:22, h = small?9:16; return `<div class="bx" style="left:${8+i*13}%;width:${w}px;height:${h}px"></div>`; }).join('');
+  const mix = Object.entries(c.class_mix||{}).map(([k,v])=>`${v} ${CL[k]||k}`).join(', ');
+  const confColor = c.conf_mean>=0.7?'var(--good)':(c.conf_mean>=0.55?'var(--aih)':'var(--bad)');
+  return `<div class="card imgcard">
+    <div class="scene ${sky}"><div class="road"></div>${boxes}<div class="fx ${c.weather}"></div></div>
+    <b>${TOD[c.timeofday]||c.timeofday} · ${WX[c.weather]||c.weather} · ${SC[c.scene]||c.scene}</b>
+    <div>AI thấy <b>${c.n_pred}</b> vật thể${mix?`: ${mix}`:''}</div>
+    <div>Độ tự tin trung bình của AI: <b>${pct(c.conf_mean,0)}</b><div class="meter"><i style="width:${c.conf_mean*100}%;background:${confColor}"></i></div></div>
+    <div class="muted" style="font-size:13px">Vật nhỏ: ${pct(c.small_box_ratio,0)} · AI nhìn lại nhiều lần đồng ý: ${pct(c.tta_consensus,0)}</div>
+  </div>`;
+}).join('');
+</script>
+</body>
+</html>
