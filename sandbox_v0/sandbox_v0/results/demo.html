@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gán nhãn ảnh giao thông thông minh — Demo</title>
+<title>Router gán nhãn ảnh giao thông</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <style>
   :root{
     --bg:#f6f7fb; --card:#fff; --ink:#1c2233; --muted:#5d6579; --line:#e3e6ee;
@@ -11,12 +12,14 @@
     --accent:#4f6bed; --soft:#eef1fd;
   }
   @media (prefers-color-scheme: dark){
-    :root{ --bg:#12151d; --card:#1b1f2a; --ink:#e8eaf0; --muted:#9aa2b5; --line:#2c3242;
-      --soft:#232a3d; --ai:#7189ff; --aih:#f0b43a; --man:#35bfa8; --bad:#ef6b6b; --good:#3fc47c; --accent:#7189ff;}
+    :root:not([data-theme="light"]){ --bg:#12151d; --card:#1b1f2a; --ink:#e8eaf0; --muted:#9aa2b5; --line:#2c3242;
+      --soft:#232a3d; --ai:#7189ff; --aih:#f0b43a; --man:#35bfa8; --bad:#ef6b6b; --good:#3fc47c; --accent:#7189ff; color-scheme:dark;}
   }
+  :root[data-theme="dark"]{ --bg:#12151d; --card:#1b1f2a; --ink:#e8eaf0; --muted:#9aa2b5; --line:#2c3242;
+      --soft:#232a3d; --ai:#7189ff; --aih:#f0b43a; --man:#35bfa8; --bad:#ef6b6b; --good:#3fc47c; --accent:#7189ff; color-scheme:dark;}
   *{box-sizing:border-box}
   body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;font-size:16px}
-  main{max-width:1040px;margin:0 auto;padding:32px 20px 80px}
+  main{max-width:1040px;margin:0 auto;padding-block:32px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   h1{font-size:30px;line-height:1.25;margin:0 0 10px}
   h2{font-size:22px;margin:0 0 6px}
   h3{font-size:17px;margin:0 0 6px}
